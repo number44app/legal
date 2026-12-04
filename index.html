@@ -27,6 +27,9 @@ a { word-break: break-all; }
 .intro { font-size: 0.9rem; opacity: 0.8; margin-bottom: 2rem; }
 .mail { font-size: 1.1rem; }
 .operator { margin-top: 3rem; font-size: 0.85rem; opacity: 0.7; }
+.apps { list-style: none; padding-left: 0; }
+.apps li { display: none; }
+.apps li.match { display: block; }
 </style>
 </head>
 <body>
@@ -35,8 +38,8 @@ a { word-break: break-all; }
 
 <h2>お問い合わせ</h2>
 <p>アプリについてのご質問や不具合のご報告は、次のメールアドレスへお送りください。</p>
-<p class="mail"><a href="mailto:support@kky-server.com">support@kky-server.com</a></p>
-<p>次のことを書いていただくと、状況の確認に役立ちます。</p>
+<p class="mail"><a id="mail-main" href="mailto:support@kky-server.com?subject=%E3%82%A2%E3%83%97%E3%83%AA%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6%E3%81%AE%E3%81%8A%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B&amp;body=%E3%82%A2%E3%83%97%E3%83%AA%E3%81%AE%E5%90%8D%E5%89%8D%EF%BC%9A%0D%0A%E3%81%8A%E4%BD%BF%E3%81%84%E3%81%AE%E6%A9%9F%E7%A8%AE%EF%BC%9A%0D%0AOS%20%E3%81%AE%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3%EF%BC%88%E4%BE%8B%EF%BC%9AAndroid%2015%E3%80%81iOS%2018%EF%BC%89%EF%BC%9A%0D%0A%0D%0A%E8%B5%B7%E3%81%8D%E3%81%9F%E3%81%93%E3%81%A8%EF%BC%9A%0D%0A%0D%0A%0D%0A%E3%81%9D%E3%81%AE%E3%81%A8%E3%81%8D%E3%81%AB%E3%81%97%E3%81%9F%E6%93%8D%E4%BD%9C%EF%BC%9A%0D%0A%0D%0A">support@kky-server.com</a></p>
+<p>アドレスを押すと、次のことを書く欄が入った状態でメールが開きます（開かないときは、アドレスあてに直接お送りください）。書いていただくと、状況の確認に役立ちます。</p>
 <ul>
 <li>アプリの名前</li>
 <li>お使いの機種と、OS のバージョン（例：Android 15、iOS 18）</li>
@@ -46,15 +49,61 @@ a { word-break: break-all; }
 <p>ただし、個人情報の取りあつかいについてのお問い合わせ（開示・訂正・利用の停止などのご請求を含みます）には、遅滞なくお答えします。</p>
 <p>お返事は support@kky-server.com からお送りします。迷惑メールの設定によっては届かないことがあるため、このアドレスからのメールを受け取れるようにしておいてください。</p>
 
-<!-- アプリの一覧: アプリをストアに登録する（テスト版を含む）直前に、そのアプリの分を 1 行足す。
-     まだ出していないアプリは載せない。一覧が空のうちは見出しごと出さない。ほかのアプリの行は消さない（このページは全アプリで共有）。
-     形:
-<h2>アプリ</h2>
-<ul>
-<li><a href="./フォルダ/">アプリの名前</a>（<a href="./フォルダ/privacy.html">プライバシーポリシー</a>・<a href="./フォルダ/terms.html">利用規約</a>）</li>
-</ul>
+<!-- アプリの行（このページは全アプリで共有。ほかのアプリの行は消さない）
+     ・行は画面に出ない。https://number44app.github.io/?app=フォルダ で開かれたときだけ、そのアプリの行が出て、
+       見出し・問い合わせのメールの件名と本文にそのアプリの名前が入る（ほかのアプリの名前は画面に出ない）
+     ・アプリの中のリンクと、ストアのウェブサイト欄は https://number44app.github.io/?app=フォルダ にする
+     ・行を足すのは、そのアプリをストアに登録する（テスト版を含む）直前。まだ出していないアプリは足さない
+     ・「フォルダ」は D:\legal の中のそのアプリのフォルダ名（英小文字・数字・- _）、「アプリの名前」はストアに出す名前
+     ・★ 画面には出ないが、ページの元の文字と、公開のリポジトリのフォルダの一覧からは見える（隠しきることはできない）
+     形（ul の中に 1 行足す）:
+<li data-app="フォルダ" data-name="アプリの名前"><a href="./フォルダ/privacy.html">プライバシーポリシー</a>・<a href="./フォルダ/terms.html">利用規約</a></li>
 -->
+<section id="this-app" hidden>
+<h2>このアプリの規約</h2>
+<ul class="apps">
+</ul>
+</section>
 
 <p class="operator">運営：Number44 Studio（YUA, K.K.）</p>
+
+<script>
+// メールのリンクに、件名と本文のひな形を入れる。アプリの行には、そのアプリの名前も入れる。
+// 動かないとき（プログラムを止めているブラウザ）は、書いてある href のまま開く。
+(function () {
+  var ADDR = "support@kky-server.com";
+  function mailto(name) {
+    var subject = name ? "【" + name + "】お問い合わせ" : "アプリについてのお問い合わせ";
+    var body = [
+      "アプリの名前：" + (name || ""),
+      "お使いの機種：",
+      "OS のバージョン（例：Android 15、iOS 18）：",
+      "",
+      "起きたこと：",
+      "",
+      "",
+      "そのときにした操作：",
+      "",
+      ""
+    ].join("\r\n");
+    return "mailto:" + ADDR + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  }
+  // ?app=フォルダ で開かれたら、そのアプリの行だけを出し、見出しとメールにアプリの名前を入れる。
+  // 合う行が無ければ何もしない（ふつうのひな形のまま・アプリの行は出さない）。
+  var m = /[?&]app=([a-z0-9_-]+)/i.exec(location.search);
+  if (!m) return;
+  var rows = document.querySelectorAll(".apps li[data-app][data-name]");
+  for (var j = 0; j < rows.length; j++) {
+    if (rows[j].getAttribute("data-app") !== m[1]) continue;
+    var name = rows[j].getAttribute("data-name");
+    rows[j].className = "match";
+    document.getElementById("this-app").hidden = false;
+    document.getElementById("mail-main").href = mailto(name);
+    document.querySelector("h1").textContent = name + " のサポート";
+    document.title = name + " のサポート — Number44 Studio";
+    break;
+  }
+})();
+</script>
 </body>
 </html>
